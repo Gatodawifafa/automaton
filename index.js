@@ -5,8 +5,10 @@ const http = require('http');
 const { WebSocketServer } = require('ws');
 const path = require('path');
 const cors = require('cors');
-const cluster = require('./cluster');
-const llmService = require('./llm_service');
+const fs = require('fs');
+
+const cluster = fs.existsSync('./server/cluster.js') ? require('./server/cluster') : require('./cluster');
+const llmService = fs.existsSync('./server/llm_service.js') ? require('./server/llm_service') : require('./llm_service');
 
 const app = express();
 const server = http.createServer(app);
@@ -14,7 +16,31 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 
 app.use(cors());
 app.use(express.json());
+
+// Serve static files whether public/ exists or files are in root
+app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.static(__dirname));
+
+app.get('/', (req, res) => {
+  if (fs.existsSync(path.join(__dirname, 'public', 'index.html'))) {
+    return res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  }
+  if (fs.existsSync(path.join(__dirname, 'index.html'))) {
+    return res.sendFile(path.join(__dirname, 'index.html'));
+  }
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+app.get('/checkout.html', (req, res) => {
+  if (fs.existsSync(path.join(__dirname, 'public', 'checkout.html'))) {
+    return res.sendFile(path.join(__dirname, 'public', 'checkout.html'));
+  }
+  if (fs.existsSync(path.join(__dirname, 'checkout.html'))) {
+    return res.sendFile(path.join(__dirname, 'checkout.html'));
+  }
+  res.sendFile(path.join(__dirname, '..', 'public', 'checkout.html'));
+});
 
 // WebSocket handling
 wss.on('connection', (ws) => {
