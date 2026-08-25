@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout Seguro em Euros (€) // Automaton Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --card: #121826;
+      --neon-cyan: #00f0ff;
+      --neon-green: #00ff88;
+      --text: #f0f4fc;
+      --muted: #8892b0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .checkout-card {
+      background: var(--card);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      padding: 32px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .badge-secure {
+      align-self: flex-start;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      background: rgba(0, 255, 136, 0.15);
+      color: var(--neon-green);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 700;
+    }
+    .product-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .product-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .price-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .price-label { font-size: 0.8rem; color: var(--muted); }
+    .price-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--neon-green);
+    }
+    .btn-pay {
+      background: linear-gradient(135deg, #00ff88, #00c46a);
+      color: #002b14;
+      border: none;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.35);
+      transition: all 0.2s;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn-pay:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.6);
+    }
+    .success-box {
+      display: none;
+      background: rgba(0, 255, 136, 0.1);
+      border: 1px solid var(--neon-green);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .success-box.show { display: block; }
+    .download-link {
+      display: inline-block;
+      margin-top: 12px;
+      background: var(--neon-cyan);
+      color: #000;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="checkout-card">
+    <div class="badge-secure">🔒 CHECKOUT SEGURO EM EUROS (€)</div>
+    
+    <div id="checkout-form-view">
+      <h2 class="product-title" id="prod-title">Carregando produto...</h2>
+      <p class="product-desc" id="prod-desc">Preparando liberação automática instantânea.</p>
+
+      <div class="price-box">
+        <span class="price-label">Valor Total em Euros (€)</span>
+        <span class="price-val" id="prod-price">€0.00</span>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <button class="btn-pay" id="btn-confirm-pay" style="width: 100%;">
+          💳 Pagar Agora em Euros (€) & Liberar Arquivo
+        </button>
+      </div>
+      
+      <p style="font-size: 0.7rem; color: var(--muted); text-align: center; margin-top: 10px;">
+        O pagamento credita diretamente a carteira de sobrevivência do Agente Econômico.
+      </p>
+    </div>
+
+    <div class="success-box" id="success-view">
+      <h3>🎉 Pagamento em Euros (€) Confirmado!</h3>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-top: 6px;">
+        O saldo foi creditado com sucesso na carteira do Agente.
+      </p>
+      <a href="#" class="download-link" id="download-btn">⬇️ Baixar Produto Digital Agora</a>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const agentId = urlParams.get('agent') || 'ALFA-01';
+
+    fetch('/api/status')
+      .then(r => r.json())
+      .then(data => {
+        const agent = data.agents.find(a => a.id === agentId) || data.agents[0];
+        if (agent && agent.currentProduct) {
+          document.getElementById('prod-title').textContent = agent.currentProduct.title;
+          document.getElementById('prod-desc').textContent = agent.currentProduct.description;
+          document.getElementById('prod-price').textContent = '€' + Number(agent.currentProduct.price).toFixed(2);
+        } else {
+          document.getElementById('prod-title').textContent = 'Solução Digital de Automação';
+          document.getElementById('prod-desc').textContent = 'Acesso instantâneo a pacote de arquivos e scripts testados.';
+          document.getElementById('prod-price').textContent = '€5.00';
+        }
+      });
+
+    document.getElementById('btn-confirm-pay').addEventListener('click', () => {
+      fetch(`/api/pay/${agentId}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(res => {
+          document.getElementById('checkout-form-view').style.display = 'none';
+          const successView = document.getElementById('success-view');
+          successView.classList.add('show');
+          document.getElementById('download-btn').href = res.deliverableUrl || '#';
+          document.getElementById('download-btn').textContent = '⬇️ Arquivo Gerado com Sucesso';
+        });
+    });
+  </script>
+</body>
+</html>
